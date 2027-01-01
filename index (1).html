@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Lucky Draw</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 16px 60px; }
+    header, .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    header { justify-content: space-between; margin-bottom: 18px; }
+    h1, h2 { margin: 0; }
+    h1 { font-size: 1.45rem; }
+    h2 { font-size: 1.15rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    input, select, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    button { cursor: pointer; font-weight: 600; }
+    .primary { background: #0284c7; border-color: #0284c7; }
+    .draw { background: #7c3aed; border-color: #7c3aed; }
+    .ghost { background: transparent; padding: 6px 9px; font-size: 0.85rem; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat small { color: var(--muted); display: block; }
+    .stat strong { font-size: 1.3rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .code {
+      width: 42px; height: 42px; border-radius: 10px;
+      display: grid; place-items: center; font-weight: 900;
+      color: #0b1220; background: #38bdf8; flex-shrink: 0;
+    }
+
+    .c0 { color: #38bdf8; }
+    .c1 { color: #f472b6; }
+    .c2 { color: #facc15; }
+    .c3 { color: #a78bfa; }
+    .c4 { color: #34d399; }
+    .c5 { color: #fb7185; }
+
+    .meta { color: var(--muted); font-size: 0.82rem; margin-top: 3px; }
+    .msg { color: #fca5a5; font-size: 0.88rem; margin-top: 8px; min-height: 1.2em; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Event Lucky Draw</h1>
+        <div class="meta">BOSPHORUS · CYPRUS · TIGRIS</div>
+      </div>
+      <div class="row">
+        <span id="roleBadge" class="meta">Viewer</span>
+        <input type="password" id="pinInput" placeholder="PIN (1234)" style="width:120px;" />
+        <button class="primary" id="loginBtn">Login</button>
+        <button class="ghost hidden" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between;">
+        <select id="eventSelect">
+          <option value="Event 1">Event 1</option>
+          <option value="Event 2">Event 2</option>
+          <option value="Event 3">Event 3</option>
+        </select>
+        <span class="meta" id="drawState"></span>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><small>ആകെ അംഗങ്ങൾ</small><strong id="totalCount">0</strong></div>
+        <div class="stat"><small>Stage</small><strong id="stageCount">0</strong></div>
+        <div class="stat"><small>Off Stage</small><strong id="offCount">0</strong></div>
+      </div>
+
+      <!-- Simple Admin Panel -->
+      <div id="adminPanel" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <div class="row">
+          <input type="text" id="nameInput" placeholder="പേര്" />
+          <select id="teamInput">
+            <option value="BOSPHORUS">BOSPHORUS</option>
+            <option value="CYPRUS">CYPRUS</option>
+            <option value="TIGRIS">TIGRIS</option>
+          </select>
+          <select id="catInput">
+            <option value="Stage">Stage</option>
+            <option value="Off Stage">Off Stage</option>
+          </select>
+          <button class="primary" id="addBtn">ചേർക്കുക</button>
+          <button class="draw" id="drawBtn">🎲 Lucky Draw</button>
+        </div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h2>Result</h2>
+        <div class="row">
+          <select id="filterTeam">
+            <option value="ALL">All Teams</option>
+            <option value="BOSPHORUS">BOSPHORUS</option>
+            <option value="CYPRUS">CYPRUS</option>
+            <option value="TIGRIS">TIGRIS</option>
+          </select>
+          <select id="filterCat">
+            <option value="ALL">All</option>
+            <option value="Stage">Stage</option>
+            <option value="Off Stage">Off Stage</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid" id="resultGrid"></div>
+    </section>
+  </div>
+
+  <script>
+    const PIN = "1234";
+    const KEY = "simple_lucky_draw_v1";
+    const COLORS = ["#38bdf8", "#f472b6", "#facc15", "#a78bfa", "#34d399", "#fb7185"];
+
+    let isAdmin = false;
+    let db = JSON.parse(localStorage.getItem(KEY) || "null") || {
+      currentEvent: "Event 1",
+      events: { "Event 1": [], "Event 2": [], "Event 3": [] }
+    };
+
+    const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+    const members = () => db.events[db.currentEvent] || (db.events[db.currentEvent] = []);
+
+    function codeFor(i) {
+      let s = "";
+      while (i >= 0) {
+        s = String.fromCharCode(65 + (i % 26)) + s;
+        i = Math.floor(i / 26) - 1;
+      }
+      return s;
+    }
+
+    function setAdmin(v) {
+      isAdmin = v;
+      document.getElementById("adminPanel").classList.toggle("hidden", !v);
+      document.getElementById("loginBtn").classList.toggle("hidden", v);
+      document.getElementById("pinInput").classList.toggle("hidden", v);
+      document.getElementById("logoutBtn").classList.toggle("hidden", !v);
+      document.getElementById("roleBadge").textContent = v ? "Admin" : "Viewer";
+      document.getElementById("msg").textContent = "";
+      render();
+    }
+
+    function render() {
+      const list = members();
+      document.getElementById("eventSelect").value = db.currentEvent;
+      document.getElementById("totalCount").textContent = list.length;
+      document.getElementById("stageCount").textContent = list.filter(m => m.cat === "Stage").length;
+      document.getElementById("offCount").textContent = list.filter(m => m.cat === "Off Stage").length;
+
+      const hasCodes = list.length && list.every(m => m.code);
+      document.getElementById("drawState").textContent = isAdmin ? (hasCodes ? "Drawn" : "Not Drawn") : "";
+
+      const ft = document.getElementById("filterTeam").value;
+      const fc = document.getElementById("filterCat").value;
+
+      const filtered = list
+        .filter(m => (ft === "ALL" || m.team === ft) && (fc === "ALL" || m.cat === fc))
+        .sort((a, b) => (a.code || "ZZZ").localeCompare(b.code || "ZZZ"));
+
+      const grid = document.getElementById("resultGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="meta">അംഗങ്ങളില്ല.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((m, idx) => {
+        const color = COLORS[idx % COLORS.length];
+        return `
+          <div class="item">
+            <div class="row">
+              <div class="code" style="background:${color}">${m.code || "?"}</div>
+              <div>
+                <div class="c${idx % 6}" style="font-weight:800;">${esc(m.name)}</div>
+                <div class="meta">${esc(m.team)} · ${esc(m.cat)}</div>
+              </div>
+            </div>
+            ${isAdmin ? `<button class="ghost" onclick="removeMember('${m.id}')">✕</button>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    window.removeMember = id => {
+      if (!isAdmin) return;
+      db.events[db.currentEvent] = members().filter(m => m.id !== id);
+      members().forEach(m => (m.code = null));
+      save();
+      render();
+    };
+
+    document.getElementById("loginBtn").onclick = () => {
+      if (document.getElementById("pinInput").value.trim() === PIN) {
+        document.getElementById("pinInput").value = "";
+        setAdmin(true);
+      } else {
+        alert("തെറ്റായ PIN");
+      }
+    };
+    document.getElementById("logoutBtn").onclick = () => setAdmin(false);
+
+    document.getElementById("eventSelect").onchange = e => {
+      db.currentEvent = e.target.value;
+      save();
+      render();
+    };
+
+    document.getElementById("addBtn").onclick = () => {
+      if (!isAdmin) return;
+      const nameInput = document.getElementById("nameInput");
+      const name = nameInput.value.trim();
+      const team = document.getElementById("teamInput").value;
+      const cat = document.getElementById("catInput").value;
+      const msg = document.getElementById("msg");
+
+      if (!name) return;
+
+      const exists = members().some(m => m.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        msg.textContent = `"${name}" ഇതിനകം ചേർത്തിട്ടുണ്ട്.`;
+        return;
+      }
+
+      msg.textContent = "";
+      members().push({
+        id: String(Date.now()) + Math.random().toString(36).slice(2, 5),
+        name, team, cat, code: null
+      });
+      nameInput.value = "";
+      save();
+      render();
+    };
+
+    document.getElementById("drawBtn").onclick = () => {
+      if (!isAdmin) return;
+      const list = members();
+      if (!list.length) return;
+      const ids = list.map(m => m.id);
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+      const map = new Map(ids.map((id, i) => [id, codeFor(i)]));
+      list.forEach(m => (m.code = map.get(m.id)));
+      save();
+      render();
+    };
+
+    document.getElementById("filterTeam").onchange = render;
+    document.getElementById("filterCat").onchange = render;
+    render();
+  </script>
+</body>
+</html>
